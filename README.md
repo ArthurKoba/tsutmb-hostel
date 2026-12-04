@@ -29,7 +29,8 @@ Production-конфигурация передаётся через environment 
 
 - `OTEL_ENABLED=true`;
 - `OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com`;
-- `OTEL_EXPORTER_OTLP_HEADERS` — необязательные `key=value` пары через запятую;
+- `OTEL_BEARER_TOKEN` — защищённый токен авторизации коллектора; приложение формирует Bearer-заголовок;
+- `OTEL_EXPORTER_OTLP_HEADERS` — необязательные дополнительные `key=value` пары через запятую. Если задан Bearer-токен, он имеет приоритет над любым заголовком `Authorization`;
 - `OTEL_LOG_LEVEL=INFO`.
 
 К базовому endpoint автоматически добавляются `/v1/logs` и `/v1/traces`.

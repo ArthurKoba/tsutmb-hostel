@@ -35,6 +35,7 @@ class ApplicationSettings(BaseSettings):
     OTEL_SERVICE_INSTANCE_ID: str | None = None
     OTEL_ENVIRONMENT: str = "production"
     OTEL_EXPORTER_OTLP_ENDPOINT: str | None = None
+    OTEL_BEARER_TOKEN: SecretStr | None = None
     OTEL_EXPORTER_OTLP_HEADERS: SecretStr | None = None
     OTEL_LOG_LEVEL: str = "INFO"
 
@@ -93,19 +94,26 @@ class ApplicationSettings(BaseSettings):
         return self._get_otel_signal_endpoint("traces")
 
     def get_otel_headers(self) -> dict[str, str] | None:
-        if self.OTEL_EXPORTER_OTLP_HEADERS is None:
-            return None
-        raw_headers = self.OTEL_EXPORTER_OTLP_HEADERS.get_secret_value().strip()
-        if not raw_headers:
-            return None
         headers: dict[str, str] = {}
-        for item in raw_headers.split(","):
-            key, separator, value = item.partition("=")
-            if not separator or not key.strip():
-                msg = "OTEL_EXPORTER_OTLP_HEADERS must use comma-separated key=value pairs"
-                raise ValueError(msg)
-            headers[key.strip()] = value.strip()
-        return headers
+        if self.OTEL_EXPORTER_OTLP_HEADERS is not None:
+            raw_headers = self.OTEL_EXPORTER_OTLP_HEADERS.get_secret_value().strip()
+            if raw_headers:
+                for item in raw_headers.split(","):
+                    key, separator, value = item.partition("=")
+                    if not separator or not key.strip():
+                        msg = "OTEL_EXPORTER_OTLP_HEADERS must use comma-separated key=value pairs"
+                        raise ValueError(msg)
+                    headers[key.strip()] = value.strip()
+
+        if self.OTEL_BEARER_TOKEN is not None:
+            token = self.OTEL_BEARER_TOKEN.get_secret_value().strip()
+            if token:
+                headers = {
+                    key: value for key, value in headers.items() if key.lower() != "authorization"
+                }
+                headers["Authorization"] = f"Bearer {token}"
+
+        return headers or None
 
     @staticmethod
     def _parse_json_object(raw_value: str, source: str) -> dict[str, str]:
